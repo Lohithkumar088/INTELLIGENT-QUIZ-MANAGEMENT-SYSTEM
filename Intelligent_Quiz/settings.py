@@ -34,10 +34,15 @@ def _csv_setting(name: str, default: str = "") -> list[str]:
     return [value.strip() for value in os.environ.get(name, default).split(",") if value.strip()]
 
 
-ALLOWED_HOSTS = _csv_setting("ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]")
+ALLOWED_HOSTS = _csv_setting(
+    "ALLOWED_HOSTS",
+    "localhost,127.0.0.1,[::1],intelligent-quiz.onrender.com,13.201.229.177,3.81.21.235",
+)
 CSRF_TRUSTED_ORIGINS = _csv_setting(
     "CSRF_TRUSTED_ORIGINS",
-    "http://localhost:8000,http://127.0.0.1:8000",
+    "http://localhost:8000,http://127.0.0.1:8000,http://127.0.0.1,http://localhost,"
+    "http://192.168.1.9:8000,http://192.168.1.9,http://13.201.229.177,"
+    "http://3.81.21.235,http://3.81.21.235:8000,https://intelligent-quiz.onrender.com",
 )
 
 

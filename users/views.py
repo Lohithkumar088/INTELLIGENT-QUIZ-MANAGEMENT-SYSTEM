@@ -816,7 +816,6 @@ def submit_text_feedback_view(request):
     return JsonResponse({"success": True})
 
 
-@login_required
 def help_view(request):
     return render(request, "users/help.html")
 
