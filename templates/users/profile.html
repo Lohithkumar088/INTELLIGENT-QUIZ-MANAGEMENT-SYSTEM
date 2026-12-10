@@ -168,7 +168,10 @@
 
         <div style="margin-top:14px;">
           <a href="{% url 'categories' %}" class="small-action">Browse Categories</a>
-          <a href="{% url 'logout' %}" class="small-action">Logout</a>
+          <form action="{% url 'logout' %}" method="post" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="small-action">Logout</button>
+          </form>
         </div>
       </div>
 

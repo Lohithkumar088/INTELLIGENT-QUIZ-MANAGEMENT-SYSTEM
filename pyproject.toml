@@ -1,0 +1,40 @@
+[project]
+name = "intelligent-quiz-management-system"
+version = "0.1.0"
+description = "Django application for quiz practice, results, and learner activity."
+requires-python = ">=3.10"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+exclude = [
+  "**/migrations/**",
+  "venv",
+  ".venv",
+  ".refactor-venv",
+  "Intelligent_Quiz/settings_production.py",
+  "staticfiles",
+]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# These direct-run legacy scripts call django.setup() before importing models.
+"attend_and_boost_stats.py" = ["E402"]
+"boost_lohith_analytics.py" = ["E402"]
+"seed_ongoing_quizzes.py" = ["E402"]
+"seed_questions_by_difficulty.py" = ["E402"]
+"seed_questions_large.py" = ["E402"]
+"seed_real_natural_questions.py" = ["E402"]
+
+[tool.coverage.run]
+branch = true
+source = ["users", "quizzes", "dashboard"]
+omit = ["*/migrations/*", "*/apps.py", "*/admin.py", "*/tests.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+precision = 1

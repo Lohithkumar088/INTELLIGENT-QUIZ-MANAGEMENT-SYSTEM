@@ -2,9 +2,7 @@
 # exit on error
 set -o errexit
 
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 
-python manage.py collectstatic --no-input
-python manage.py migrate
-python seed_real_natural_questions.py
-python recover_user_lohith.py
+python manage.py collectstatic --noinput
+python manage.py migrate --noinput

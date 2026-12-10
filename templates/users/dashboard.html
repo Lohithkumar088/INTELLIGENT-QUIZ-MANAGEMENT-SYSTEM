@@ -1,4 +1,4 @@
-{% extends 'base.html' %} 
+{% extends 'base.html' %}
 {% block title %}Quiz Dashboard{% endblock %}
 {% block content %}
 <style>
@@ -535,6 +535,9 @@
 </div>
 
 <!-- charts -->
+{{ pie_data|json_script:"pie-chart-data" }}
+{{ score_progress_data|json_script:"score-progress-data" }}
+{{ time_spent_data|json_script:"time-spent-data" }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function() {
@@ -543,7 +546,7 @@
       if (pieCtx) {
         new Chart(pieCtx, {
           type: 'pie',
-          data: {{ pie_data|default:"{}"|safe }},
+          data: JSON.parse(document.getElementById('pie-chart-data').textContent),
           options: {
             plugins: { legend: { position:'bottom', labels:{color:'#cbd6f2'} } }
           }
@@ -555,7 +558,7 @@
       if (lineCtx) {
         new Chart(lineCtx, {
           type: 'line',
-          data: {{ score_progress_data|default:"{}"|safe }},
+          data: JSON.parse(document.getElementById('score-progress-data').textContent),
           options: {
             scales: {
               x:{ticks:{color:'#A8B8D8'}},
@@ -571,7 +574,7 @@
       if (barCtx) {
         new Chart(barCtx, {
           type: 'bar',
-          data: {{ time_spent_data|default:"{}"|safe }},
+          data: JSON.parse(document.getElementById('time-spent-data').textContent),
           options: {
             scales: {
               x:{ticks:{color:'#A8B8D8'}},

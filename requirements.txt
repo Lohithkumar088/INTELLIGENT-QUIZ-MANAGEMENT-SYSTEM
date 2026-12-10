@@ -1,24 +1,8 @@
-Django==4.2.11
-djangorestframework
-django-crispy-forms
-crispy-bootstrap5
-django-widget-tweaks
-
-requests
-python-dotenv
-Pillow
-
-# AI / APIs
-openai
-google-generativeai
-google-api-core
-google-auth
-google-auth-httplib2
-google-auth-oauthlib
-
-# Database
-psycopg2-binary
-
-# Server
-gunicorn
-whitenoise
+Django==5.2.20
+Pillow>=13,<14
+openai>=1,<3
+psycopg2-binary>=2.9,<3
+python-dotenv>=1,<2
+requests>=2.32,<3
+gunicorn>=22,<24
+whitenoise>=6.6,<7

@@ -1,17 +1,20 @@
 from django.urls import path
+
 from . import views
-from .views import quiz_start, quiz_submit, quiz_results
 
 urlpatterns = [
-    path('categories/', views.categories_view, name='categories'),
-    path('category/<int:category_id>/select/', views.subcategory_selection, name='subcategory_selection'),
-    path('quiz/start/', quiz_start, name='quiz_start'),
-    path('quiz/submit/', quiz_submit, name='quiz_submit'),
-    path('quiz/results/', quiz_results, name='quiz_results'),
-    path('history/', views.quiz_history, name='quiz_history'),
+    path("categories/", views.categories_view, name="quiz_categories"),
     path(
-    "ajax/generate-explanation/",
-    views.generate_explanation_ajax,
-    name="generate_explanation_ajax"
-),
+        "category/<int:category_id>/select/",
+        views.subcategory_selection,
+        name="subcategory_selection",
+    ),
+    path("quiz/start/", views.quiz_start, name="quiz_start"),
+    path("quiz/submit/", views.quiz_submit, name="quiz_submit"),
+    path("quiz/results/", views.quiz_results, name="quiz_results"),
+    path(
+        "ajax/generate-explanation/",
+        views.generate_explanation_ajax,
+        name="generate_explanation_ajax",
+    ),
 ]

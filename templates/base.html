@@ -94,11 +94,13 @@
     }
 
     .sl-actions{ display:flex; gap:12px; align-items:center; }
-    .sl-actions a{
+    .sl-actions a, .sl-action-button{
       display:inline-flex; gap:8px; align-items:center; padding:8px 12px; border-radius:10px;
       background: rgba(255,255,255,0.03); color:#e8f4ff; text-decoration:none; font-weight:700;
+      border:0; font:inherit; cursor:pointer;
     }
-    .sl-actions a:hover{ background: rgba(255,255,255,0.06); transform:translateY(-3px); }
+    .sl-actions a:hover, .sl-action-button:hover{ background: rgba(255,255,255,0.06); transform:translateY(-3px); }
+    .sl-actions form, .sl-mobile-menu form{ margin:0; }
 
     /* mobile */
     #sl-hamburger{ display:none; background:none; border:0; }
@@ -138,7 +140,7 @@
       {% else %}
         <a class="sl-brand" href="{% url 'login' %}">
       {% endif %}
-          
+
           <span class="sl-brand-text">SmartLearn</span>
         </a>
 
@@ -166,7 +168,10 @@
       <div class="sl-actions" role="group" aria-label="User actions">
         {% if user.is_authenticated %}
           <a href="{% url 'profile' %}"><i class="bi bi-person-circle"></i> Profile</a>
-          <a href="{% url 'logout' %}"><i class="bi bi-box-arrow-right"></i> Logout</a>
+          <form action="{% url 'logout' %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="sl-action-button"><i class="bi bi-box-arrow-right"></i> Logout</button>
+          </form>
         {% else %}
           <a href="{% url 'login' %}"><i class="bi bi-door-open-fill"></i> Login</a>
           <a href="{% url 'register' %}"><i class="bi bi-person-plus-fill"></i> Register</a>
@@ -188,7 +193,10 @@
         <a href="{% url 'help_page' %}"><i class="bi bi-question-circle-fill"></i> Help</a>
         <hr>
         <a href="{% url 'profile' %}"><i class="bi bi-person-circle"></i> Profile</a>
-        <a href="{% url 'logout' %}"><i class="bi bi-box-arrow-right"></i> Logout</a>
+        <form action="{% url 'logout' %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="sl-action-button"><i class="bi bi-box-arrow-right"></i> Logout</button>
+        </form>
       {% else %}
         <a href="{% url 'login' %}"><i class="bi bi-book-half"></i> Categories</a>
         <a href="{% url 'login' %}"><i class="bi bi-grid-fill"></i> My Quizzes</a>

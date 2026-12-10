@@ -1,114 +1,129 @@
-# AWS Hosting Guide - Intelligent Quiz Management System
+# AWS EC2 deployment
 
-This guide explains how to host your Django project on **AWS (Amazon Web Services)**.
+This project is a Django app. The steps below deploy it on one Ubuntu EC2 instance with the existing SQLite database, Nginx, Gunicorn, and local persistent media storage. SQLite is suitable for a small, single-instance deployment; a busy app with many simultaneous writes may eventually need PostgreSQL. Keep the database and uploaded media on the instance's persistent EBS volume and back them up.
 
----
+## Before launching
 
-## Method 1: AWS EC2 + Nginx + Gunicorn (Recommended - Free Tier Eligible & Full Control)
+- In the EC2 security group, allow SSH (22) only from your current IP address. Allow HTTP (80) and HTTPS (443) from the internet.
+- Launch Ubuntu Server 24.04 LTS. An Elastic IP is recommended so the address remains stable.
+- This repository currently tracks `db.sqlite3`. Keep the repository private unless you have verified that the database contains no private user data. The steps below copy the current local database and media to the EC2 instance.
+- `build.sh` is not a production deploy command: it runs a question script that deletes existing `AIQuestion` rows and a recovery script that sets a known administrator password. Do not run it on the server.
 
-### Step 1: Launch an EC2 Instance on AWS
-1. Log in to [AWS Management Console](https://aws.amazon.com/console/).
-2. Go to **EC2** → Click **Launch Instance**.
-3. Name: `Intelligent-Quiz-Server`
-4. Application OS: **Ubuntu 24.04 LTS** (or 22.04 LTS).
-5. Instance Type: **t2.micro** or **t3.micro** *(Free tier eligible)*.
-6. Key Pair: Click **Create new key pair** (e.g. `quiz-key.pem`) and download it to your Mac.
-7. Network / Security Group Rules: Check all three boxes:
-   - ✅ Allow SSH traffic from anywhere (Port 22)
-   - ✅ Allow HTTP traffic from the internet (Port 80)
-   - ✅ Allow HTTPS traffic from the internet (Port 443)
-8. Click **Launch Instance**.
+## 1. Install server packages
 
----
-
-### Step 2: Connect to Your EC2 Instance
-Open Terminal on your Mac and run:
+SSH into the instance, then run:
 
 ```bash
-# Navigate to where your key pair was downloaded (e.g., Downloads):
-cd ~/Downloads
-chmod 400 quiz-key.pem
-
-# SSH into your EC2 instance (Replace <EC2-PUBLIC-IP> with your EC2 Public IP address):
-ssh -i "quiz-key.pem" ubuntu@<EC2-PUBLIC-IP>
+sudo apt update
+sudo apt install -y python3-venv python3-pip nginx git rsync
 ```
 
----
-
-### Step 3: Install Packages & Clone GitHub Repository
-Once connected inside your EC2 server:
+Clone the repository and install Python dependencies:
 
 ```bash
-# Update server packages:
-sudo apt update && sudo apt upgrade -y
-sudo apt install python3-pip python3-venv nginx git -y
-
-# Clone your GitHub repository:
-git clone https://github.com/lohithkumar088/INTELLIGENT-QUIZ-MANAGEMENT-SYSTEM.git
+git clone https://github.com/Lohithkumar088/INTELLIGENT-QUIZ-MANAGEMENT-SYSTEM.git
 cd INTELLIGENT-QUIZ-MANAGEMENT-SYSTEM
-
-# Create virtual environment and install dependencies:
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-
-# Run build setup (collects static files, runs migrations & seeds 4,100 questions):
-chmod +x build.sh
-./build.sh
 ```
 
----
+## 2. Prepare persistent app data and production settings
 
-### Step 4: Configure Gunicorn Service
-
-Create a systemd service file for Gunicorn:
+Create a directory for the SQLite database on the EC2 EBS volume and give the app user access:
 
 ```bash
-sudo nano /etc/systemd/system/gunicorn.service
+mkdir -p /home/ubuntu/quiz-data
+chmod 700 /home/ubuntu/quiz-data
 ```
 
-Paste the following configuration:
+Generate a Django secret key:
+
+```bash
+venv/bin/python -c 'from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())'
+```
+
+Create `/etc/quiz-app.env` with the values for your deployment. Use the EC2 Elastic IP or DNS name for the initial HTTP setup. Once HTTPS is configured, change the origins to `https://` and set `SECURE_SSL_REDIRECT=True`.
+
+```ini
+DJANGO_SETTINGS_MODULE=Intelligent_Quiz.settings_production
+SECRET_KEY=PASTE_THE_GENERATED_SECRET_HERE
+ALLOWED_HOSTS=YOUR_EC2_ELASTIC_IP
+CSRF_TRUSTED_ORIGINS=http://YOUR_EC2_ELASTIC_IP
+SQLITE_PATH=/home/ubuntu/quiz-data/db.sqlite3
+SECURE_SSL_REDIRECT=False
+OPENAI_API_KEY=
+```
+
+Lock down the environment file:
+
+```bash
+sudo chown root:ubuntu /etc/quiz-app.env
+sudo chmod 640 /etc/quiz-app.env
+```
+
+## 3. Copy your current database and uploaded avatars
+
+Run these commands from your Mac's Terminal, in the project directory. Replace the key path and public IP. Keep the app stopped while copying so SQLite is consistent. The copy goes to the instance's persistent disk, not the Git checkout.
+
+```bash
+scp -i "/path/to/quiz-key.pem" db.sqlite3 ubuntu@YOUR_EC2_PUBLIC_IP:/home/ubuntu/quiz-data/db.sqlite3
+rsync -a -e 'ssh -i /path/to/quiz-key.pem' media/ ubuntu@YOUR_EC2_PUBLIC_IP:/home/ubuntu/INTELLIGENT-QUIZ-MANAGEMENT-SYSTEM/media/
+```
+
+If you have no data you want to keep, skip the copy and let migrations create a fresh database. Copying `media/` preserves uploaded profile avatars referenced by the database.
+
+## 4. Migrate and collect static files
+
+```bash
+sudo -u ubuntu bash -lc 'cd /home/ubuntu/INTELLIGENT-QUIZ-MANAGEMENT-SYSTEM && set -a && source /etc/quiz-app.env && set +a && ./venv/bin/python manage.py migrate && ./venv/bin/python manage.py collectstatic --noinput'
+```
+
+If your copied database does not already have an administrator, create one interactively:
+
+```bash
+sudo -u ubuntu bash -lc 'cd /home/ubuntu/INTELLIGENT-QUIZ-MANAGEMENT-SYSTEM && set -a && source /etc/quiz-app.env && set +a && ./venv/bin/python manage.py createsuperuser'
+```
+
+Do not run the bundled seed/recovery scripts blindly; they are not safe to repeat on a live database.
+
+## 5. Run Gunicorn with systemd
+
+Create `/etc/systemd/system/quiz-app.service`:
 
 ```ini
 [Unit]
-Description=gunicorn daemon for Intelligent Quiz System
+Description=Intelligent Quiz Django application
 After=network.target
 
 [Service]
 User=ubuntu
 Group=www-data
 WorkingDirectory=/home/ubuntu/INTELLIGENT-QUIZ-MANAGEMENT-SYSTEM
-ExecStart=/home/ubuntu/INTELLIGENT-QUIZ-MANAGEMENT-SYSTEM/venv/bin/gunicorn --access-logfile - --workers 3 --bind unix:/home/ubuntu/INTELLIGENT-QUIZ-MANAGEMENT-SYSTEM/app.sock Intelligent_Quiz.wsgi:application
+EnvironmentFile=/etc/quiz-app.env
+ExecStart=/home/ubuntu/INTELLIGENT-QUIZ-MANAGEMENT-SYSTEM/venv/bin/gunicorn --workers 2 --bind 127.0.0.1:8000 Intelligent_Quiz.wsgi:application
+Restart=on-failure
 
 [Install]
 WantedBy=multi-user.target
 ```
 
-Save and exit (`Ctrl + O`, `Enter`, `Ctrl + X`).
+Then start it:
 
-Start and enable Gunicorn:
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl start gunicorn
-sudo systemctl enable gunicorn
+sudo systemctl enable --now quiz-app
+sudo systemctl status quiz-app
 ```
 
----
+## 6. Configure Nginx
 
-### Step 5: Configure Nginx Web Server
-
-Create Nginx site configuration:
-
-```bash
-sudo nano /etc/nginx/sites-available/quiz
-```
-
-Paste the following configuration (Replace `<EC2-PUBLIC-IP>` with your instance's Public IP):
+Create `/etc/nginx/sites-available/quiz-app` and replace `YOUR_EC2_ELASTIC_IP` with the address used in the environment file:
 
 ```nginx
 server {
     listen 80;
-    server_name <EC2-PUBLIC-IP>;
+    server_name YOUR_EC2_ELASTIC_IP;
 
     location /static/ {
         alias /home/ubuntu/INTELLIGENT-QUIZ-MANAGEMENT-SYSTEM/staticfiles/;
@@ -119,38 +134,54 @@ server {
     }
 
     location / {
-        include proxy_params;
-        proxy_pass http://unix:/home/ubuntu/INTELLIGENT-QUIZ-MANAGEMENT-SYSTEM/app.sock;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_pass http://127.0.0.1:8000;
     }
 }
 ```
 
-Save and exit (`Ctrl + O`, `Enter`, `Ctrl + X`).
+Enable and reload the site:
 
-Enable site & restart Nginx:
 ```bash
-sudo ln -s /etc/nginx/sites-available/quiz /etc/nginx/sites-enabled/
-sudo unlink /etc/nginx/sites-enabled/default 2>/dev/null
+sudo ln -s /etc/nginx/sites-available/quiz-app /etc/nginx/sites-enabled/quiz-app
+sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t
-sudo systemctl restart nginx
+sudo systemctl reload nginx
 ```
 
-🎉 Your Django application is now live on AWS EC2 at `http://<EC2-PUBLIC-IP>`!
+The site should now load at `http://YOUR_EC2_ELASTIC_IP`.
 
----
+## 7. Enable HTTPS for a domain
 
-## Method 2: AWS App Runner (PaaS - Easiest & Auto-deploy from GitHub)
+Point a domain's DNS A record at the Elastic IP. Then install Certbot and obtain a certificate:
 
-If you prefer zero server management:
+```bash
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d YOUR_DOMAIN
+```
 
-1. Log in to **AWS Console** → Search for **AWS App Runner**.
-2. Click **Create Service**.
-3. Source: **Source code repository** → Connect your GitHub account and select `INTELLIGENT-QUIZ-MANAGEMENT-SYSTEM`.
-4. Build settings:
-   - **Runtime:** `Python 3`
-   - **Build Command:** `./build.sh`
-   - **Start Command:** `gunicorn Intelligent_Quiz.wsgi:application`
-   - **Port:** `8000`
-5. Click **Create & Deploy**.
+Update `/etc/quiz-app.env` to use `ALLOWED_HOSTS=YOUR_DOMAIN,www.YOUR_DOMAIN`, `CSRF_TRUSTED_ORIGINS=https://YOUR_DOMAIN,https://www.YOUR_DOMAIN`, and `SECURE_SSL_REDIRECT=True`, then restart the app:
 
-AWS App Runner will automatically deploy your GitHub code and provide an SSL `https://...` link!
+```bash
+sudo systemctl restart quiz-app
+```
+
+## Updating the app
+
+After pushing a reviewed change, SSH into the instance and run:
+
+```bash
+cd /home/ubuntu/INTELLIGENT-QUIZ-MANAGEMENT-SYSTEM
+git pull --ff-only
+source venv/bin/activate
+pip install -r requirements.txt
+set -a && source /etc/quiz-app.env && set +a
+python manage.py migrate
+python manage.py collectstatic --noinput
+sudo systemctl restart quiz-app
+```
+
+Back up `/home/ubuntu/quiz-data/db.sqlite3` and the `media/` directory to storage outside the instance. Do not use the repository's `build.sh` for updates.
