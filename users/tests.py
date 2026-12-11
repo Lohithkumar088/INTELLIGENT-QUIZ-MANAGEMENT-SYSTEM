@@ -113,19 +113,17 @@ class AuthenticationAndProfileTests(TestCase):
             "my_quizzes",
             "history",
             "change_password",
-            "help_page",
         ):
             with self.subTest(route=route_name):
                 response = self.client.get(reverse(route_name))
                 self.assertEqual(response.status_code, 302)
                 self.assertEqual(urlsplit(response["Location"]).path, reverse("login"))
 
-    def test_help_page_renders_for_authenticated_user(self):
-        self.client.force_login(self.user)
-
+    def test_help_page_is_public(self):
         response = self.client.get(reverse("help_page"))
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Help")
 
     def test_password_reset_pages_are_registered(self):
         self.assertEqual(self.client.get(reverse("password_reset")).status_code, 200)
