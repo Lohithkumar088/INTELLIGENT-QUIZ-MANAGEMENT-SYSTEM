@@ -13,15 +13,20 @@ DEBUG=False
 SECRET_KEY=<unique high-entropy secret>
 ALLOWED_HOSTS=quiz.example.com
 CSRF_TRUSTED_ORIGINS=https://quiz.example.com
+SECURE_SSL_REDIRECT=True
+SESSION_COOKIE_SECURE=True
+CSRF_COOKIE_SECURE=True
+SECURE_HSTS_SECONDS=3600
+USE_X_FORWARDED_PROTO=True
 ```
 
 Do not use the sample hostname as a live value. Set allowed hosts to exact names; trusted origins must include scheme. Protect secrets from logs and build output.
 
 ## Settings requiring deployment review
 
-The base settings configure Django CSRF middleware, WhiteNoise static storage, filesystem media, SQLite, and console email. Before public use, explicitly configure/verify HTTPS redirects or trusted proxy behavior, secure session and CSRF cookies, HSTS, email delivery, persistent media, database backup/restore, and logging. The tracked base module does not set all of those production controls.
+The base settings enable HTTPS redirects, secure session and CSRF cookies, one hour of HSTS, and trusted proxy handling by default when `DEBUG=False`. Only enable `USE_X_FORWARDED_PROTO` when the reverse proxy overwrites that header and the app is not directly exposed. Configure email delivery, persistent media, database backup/restore, and logging before public use.
 
-Use `python manage.py check --deploy` under the real production settings. Do not assume an untracked local settings file is included in the deployment artifact.
+Use `python manage.py check --deploy` with production environment values before deployment. The AWS guide uses the tracked `Intelligent_Quiz.settings` module; do not depend on an ignored local settings file.
 
 ## Credential handling
 

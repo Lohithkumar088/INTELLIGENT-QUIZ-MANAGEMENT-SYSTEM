@@ -34,6 +34,14 @@ def _csv_setting(name: str, default: str = "") -> list[str]:
     return [value.strip() for value in os.environ.get(name, default).split(",") if value.strip()]
 
 
+def _bool_setting(name: str, default: bool = False) -> bool:
+    """Read a boolean environment setting with a predictable default."""
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
 ALLOWED_HOSTS = _csv_setting(
     "ALLOWED_HOSTS",
     "localhost,127.0.0.1,[::1],intelligent-quiz.onrender.com,13.201.229.177,3.81.21.235",
@@ -44,6 +52,21 @@ CSRF_TRUSTED_ORIGINS = _csv_setting(
     "http://192.168.1.9:8000,http://192.168.1.9,http://13.201.229.177,"
     "http://3.81.21.235,http://3.81.21.235:8000,https://intelligent-quiz.onrender.com",
 )
+
+SECURE_SSL_REDIRECT = _bool_setting("SECURE_SSL_REDIRECT", default=not DEBUG)
+SESSION_COOKIE_SECURE = _bool_setting("SESSION_COOKIE_SECURE", default=not DEBUG)
+CSRF_COOKIE_SECURE = _bool_setting("CSRF_COOKIE_SECURE", default=not DEBUG)
+SECURE_HSTS_SECONDS = int(
+    os.environ.get("SECURE_HSTS_SECONDS", "3600" if not DEBUG else "0")
+)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _bool_setting(
+    "SECURE_HSTS_INCLUDE_SUBDOMAINS", default=False
+)
+SECURE_HSTS_PRELOAD = _bool_setting("SECURE_HSTS_PRELOAD", default=False)
+
+# The deployment guides use a trusted reverse proxy that overwrites this header.
+if _bool_setting("USE_X_FORWARDED_PROTO", default=not DEBUG):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 
 # Application definition

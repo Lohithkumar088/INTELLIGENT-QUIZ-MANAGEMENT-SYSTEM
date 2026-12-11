@@ -43,15 +43,20 @@ Generate a Django secret key:
 venv/bin/python -c 'from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())'
 ```
 
-Create `/etc/quiz-app.env` with the values for your deployment. Use the EC2 Elastic IP or DNS name for the initial HTTP setup. Once HTTPS is configured, change the origins to `https://` and set `SECURE_SSL_REDIRECT=True`.
+Create `/etc/quiz-app.env` with the values for your deployment. The service uses the tracked `Intelligent_Quiz.settings` module. Use the EC2 Elastic IP or DNS name for the initial HTTP setup. Once HTTPS is configured, change the origins to `https://`, enable the secure cookies, and set `SECURE_SSL_REDIRECT=True`.
 
 ```ini
-DJANGO_SETTINGS_MODULE=Intelligent_Quiz.settings_production
+DJANGO_SETTINGS_MODULE=Intelligent_Quiz.settings
+DEBUG=False
 SECRET_KEY=PASTE_THE_GENERATED_SECRET_HERE
 ALLOWED_HOSTS=YOUR_EC2_ELASTIC_IP
 CSRF_TRUSTED_ORIGINS=http://YOUR_EC2_ELASTIC_IP
 SQLITE_PATH=/home/ubuntu/quiz-data/db.sqlite3
 SECURE_SSL_REDIRECT=False
+SESSION_COOKIE_SECURE=False
+CSRF_COOKIE_SECURE=False
+SECURE_HSTS_SECONDS=3600
+USE_X_FORWARDED_PROTO=True
 OPENAI_API_KEY=
 ```
 
@@ -163,7 +168,7 @@ sudo apt install -y certbot python3-certbot-nginx
 sudo certbot --nginx -d YOUR_DOMAIN
 ```
 
-Update `/etc/quiz-app.env` to use `ALLOWED_HOSTS=YOUR_DOMAIN,www.YOUR_DOMAIN`, `CSRF_TRUSTED_ORIGINS=https://YOUR_DOMAIN,https://www.YOUR_DOMAIN`, and `SECURE_SSL_REDIRECT=True`, then restart the app:
+Update `/etc/quiz-app.env` to use `ALLOWED_HOSTS=YOUR_DOMAIN,www.YOUR_DOMAIN`, `CSRF_TRUSTED_ORIGINS=https://YOUR_DOMAIN,https://www.YOUR_DOMAIN`, `SECURE_SSL_REDIRECT=True`, `SESSION_COOKIE_SECURE=True`, and `CSRF_COOKIE_SECURE=True`, then restart the app:
 
 ```bash
 sudo systemctl restart quiz-app

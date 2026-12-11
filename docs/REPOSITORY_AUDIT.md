@@ -16,10 +16,10 @@ The audit covered tracked application code, templates and assets, Django configu
 | Medium | Chart data was embedded with `safe`; dashboards could expose categories from other users. | `users/views.py`, user dashboard template | Uses `json_script` and scopes category filters/choices to the signed-in user. |
 | Medium | Profile activity heatmap ran a count query for each day; review loaded feedback repeatedly. | `users/views.py` | Uses one grouped activity aggregation and prefetches per-user feedback. Query count was not benchmarked. |
 | Medium | Several seed/demo scripts could clear or mutate records and the build hook invoked data/account scripts. | root scripts, `build.sh` | Build now only installs, collects static files and migrates. Seeding inserts missing rows; synthetic mutators require `DEBUG=True` and an explicit opt-in. |
-| Medium | Django was pinned to an unsupported line; dependency list included packages without corresponding use. | `requirements.txt` | Moved to Django 5.2 LTS, tightened direct dependency ranges, and added dev tools. Runtime tested locally with Python 3.15.2; deployment runtime is Python 3.11.8. |
+| Medium | Django was pinned to an unsupported line; dependency list included packages without corresponding use. | `requirements.txt` | Moved to Django 5.2 LTS, tightened direct dependency ranges, and added dev tools. GitHub CI targets Python 3.11. The local `venv` is older and should be rebuilt. |
 | Medium | Application had no automated tests or CI. | app tests, `.github/workflows/ci.yml` | Added 85 tests in the final implementation and a CI workflow; final counts are in the validation report. |
 | Low | Print-based diagnostics, unused imports, duplicated logic, and an unstructured scoring path reduced maintainability. | apps and scripts | Logging, Ruff formatting/import ordering, and a small scoring service were added. |
-| High | SQLite database was tracked and contained local application state. | `db.sqlite3`, `.gitignore` | Ignored SQLite files. Git index removal is staged separately at the end while preserving the local file and its baseline hash. |
+| High | SQLite database was tracked and contained local application state. | `db.sqlite3`, `.gitignore` | Removed the database from Git tracking while preserving the local file; SQLite files are ignored. |
 
 ## Verified implementation boundaries
 

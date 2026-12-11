@@ -7,7 +7,7 @@
 | Reliability | Transaction around answer/score persistence; question fallback and provider exceptions handled. | Add deployment monitoring, database/media backups, and provider retry/timeout policy if needed. |
 | Performance | Grouped heatmap query; prefetched review feedback; paginated history. | No performance benchmark or load test was executed; other dashboard calculations still issue repeated week queries. |
 | Maintainability | Django app conventions, scoring service, Ruff, automated tests and docs. | `dashboard` is currently thin; tests still need expansion for complete scenario/logic coverage. |
-| Portability | `runtime.txt` specifies Python 3.11.8 and requirements are constrained. | Local validation used Python 3.15.2; Python 3.11.8 execution was not available in the local test environment. |
+| Portability | `runtime.txt` specifies Python 3.11.8 and requirements are constrained. | GitHub CI uses Python 3.11. The local `venv` is Python 3.9.6 with Django 4.2.11 and should be rebuilt; see the repository QA report. |
 | Accessibility | Existing templates retained and Django forms remain server-side. | A full accessibility audit was not performed; keyboard/screen-reader review remains recommended. |
 | Observability | Django and quiz loggers emit structured-level operational messages without provider secret output. | Centralized production logs/alerts are not configured here. |
 | Scalability | Conventional Django monolith and ORM. | Default SQLite and local media storage are suitable for local use; a deployment must assess its traffic/storage needs. |

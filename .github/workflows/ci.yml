@@ -14,11 +14,15 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     env:
-      SECRET_KEY: ci-only-not-a-deployment-secret
+      SECRET_KEY: ci-only-not-a-deployment-secret-0123456789abcdef-ci
       DEBUG: "False"
       ALLOWED_HOSTS: localhost,127.0.0.1
       CSRF_TRUSTED_ORIGINS: http://localhost,http://127.0.0.1
       OPENAI_API_KEY: ""
+      SECURE_SSL_REDIRECT: "False"
+      SESSION_COOKIE_SECURE: "False"
+      CSRF_COOKIE_SECURE: "False"
+      USE_X_FORWARDED_PROTO: "False"
 
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +45,15 @@ jobs:
         run: |
           python manage.py check
           python manage.py makemigrations --check --dry-run
+
+      - name: Check production security configuration
+        run: |
+          SECURE_SSL_REDIRECT=True \
+          SESSION_COOKIE_SECURE=True \
+          CSRF_COOKIE_SECURE=True \
+          SECURE_HSTS_SECONDS=3600 \
+          USE_X_FORWARDED_PROTO=True \
+          python manage.py check --deploy
 
       - name: Collect static files
         run: python manage.py collectstatic --noinput
