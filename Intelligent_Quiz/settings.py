@@ -56,12 +56,8 @@ CSRF_TRUSTED_ORIGINS = _csv_setting(
 SECURE_SSL_REDIRECT = _bool_setting("SECURE_SSL_REDIRECT", default=not DEBUG)
 SESSION_COOKIE_SECURE = _bool_setting("SESSION_COOKIE_SECURE", default=not DEBUG)
 CSRF_COOKIE_SECURE = _bool_setting("CSRF_COOKIE_SECURE", default=not DEBUG)
-SECURE_HSTS_SECONDS = int(
-    os.environ.get("SECURE_HSTS_SECONDS", "3600" if not DEBUG else "0")
-)
-SECURE_HSTS_INCLUDE_SUBDOMAINS = _bool_setting(
-    "SECURE_HSTS_INCLUDE_SUBDOMAINS", default=False
-)
+SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "3600" if not DEBUG else "0"))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _bool_setting("SECURE_HSTS_INCLUDE_SUBDOMAINS", default=False)
 SECURE_HSTS_PRELOAD = _bool_setting("SECURE_HSTS_PRELOAD", default=False)
 
 # The deployment guides use a trusted reverse proxy that overwrites this header.
